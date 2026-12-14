@@ -17,6 +17,15 @@ class OrderItem extends Model
         'quantity',
         'unit_weight',
         'total_weight',
+        'unit_volume',
+        'total_volume',
+    ];
+
+    protected $casts = [
+        'unit_weight' => 'float',
+        'total_weight' => 'float',
+        'unit_volume' => 'float',
+        'total_volume' => 'float',
     ];
 
     // =====================
