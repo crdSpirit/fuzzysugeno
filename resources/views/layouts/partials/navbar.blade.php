@@ -6,7 +6,7 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3">
-                <a href="." class="navbar-brand-image">
+                <a href="{{ route('dashboard') }}" class="navbar-brand-image">
                     <img src="{{ asset('assets/images/logo.png') }}" alt="Logo" class="logo-navbar">
                 </a>
             </div>
@@ -19,7 +19,7 @@
                         <div class="d-none d-xl-block ps-2">
                             <div>{{ auth()->user()->name }}</div>
                             <div class="mt-1 small text-secondary">
-                                {{ auth()->user()->store->store_name }}
+                                {{ auth()->user()->store->store_name ?? '-' }}
                             </div>
                         </div>
                     </a>
@@ -42,8 +42,7 @@
                     <div class="row flex-fill align-items-center">
                         <div class="col">
                             <ul class="navbar-nav">
-                                <li
-                                    class="nav-item {{ request()->is(['/', '/*', 'supplier/orders', 'supplier/orders/*', 'orders', 'orders/*']) ? 'active' : '' }}">
+                                <li class="nav-item {{ request()->is('/') ? 'active' : '' }}">
                                     <a class="nav-link" href="{{ route('dashboard') }}">
                                         <span class="nav-link-icon d-md-none d-lg-inline-block">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
@@ -56,11 +55,56 @@
                                                 <path d="M6.4 20a9 9 0 1 1 11.2 0z" />
                                             </svg>
                                         </span>
-                                        <span class="nav-link-title">
-                                            Dashboard
-                                        </span>
+                                        <span class="nav-link-title">Dashboard</span>
                                     </a>
                                 </li>
+
+                                @if (auth()->user()->isCustomer())
+                                    <li class="nav-item {{ request()->is('orders*') ? 'active' : '' }}">
+                                        <a class="nav-link" href="{{ route('orders.index') }}">
+                                            <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                                <i class="bi bi-list-ul"></i>
+                                            </span>
+                                            <span class="nav-link-title">Order Saya</span>
+                                        </a>
+                                    </li>
+                                @endif
+
+                                @if (auth()->user()->isSupplier())
+                                    <li class="nav-item {{ request()->is('supplier/orders*') || request()->is('orders-data') ? 'active' : '' }}">
+                                        <a class="nav-link" href="{{ route('supplier.orders') }}">
+                                            <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                                <i class="bi bi-inbox"></i>
+                                            </span>
+                                            <span class="nav-link-title">Order Masuk</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item {{ request()->is('supplier/delivery-plan*') ? 'active' : '' }}">
+                                        <a class="nav-link" href="{{ route('supplier.delivery-plan.index') }}">
+                                            <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                                <i class="bi bi-truck"></i>
+                                            </span>
+                                            <span class="nav-link-title">Rencana Pengiriman</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item {{ request()->is('supplier/zones*') ? 'active' : '' }}">
+                                        <a class="nav-link" href="{{ route('supplier.zones.index') }}">
+                                            <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                                <i class="bi bi-signpost-split"></i>
+                                            </span>
+                                            <span class="nav-link-title">Zona Toko</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item {{ request()->is('spareparts*') ? 'active' : '' }}">
+                                        <a class="nav-link" href="{{ route('spareparts.index') }}">
+                                            <span class="nav-link-icon d-md-none d-lg-inline-block">
+                                                <i class="bi bi-box-seam"></i>
+                                            </span>
+                                            <span class="nav-link-title">Data Produk</span>
+                                        </a>
+                                    </li>
+                                @endif
+
                                 <li class="nav-item {{ request()->is('store/profile') ? 'active' : '' }}">
                                     <a class="nav-link" href="{{ route('store.profile.edit') }}">
                                         <span class="nav-link-icon d-md-none d-lg-inline-block">
@@ -74,12 +118,9 @@
                                                 <path d="M9 21v-6h6v6" />
                                             </svg>
                                         </span>
-                                        <span class="nav-link-title">
-                                            Data Toko
-                                        </span>
+                                        <span class="nav-link-title">Data Toko</span>
                                     </a>
                                 </li>
-                                @yield('ext-menu')
                             </ul>
                         </div>
                     </div>

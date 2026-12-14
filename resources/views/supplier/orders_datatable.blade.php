@@ -1,138 +1,120 @@
 @extends('layouts.app')
 
-@section('ext-css')
-<link rel="stylesheet" href="/assets/dist/libs/select2/css/select2.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/select2-bootstrap4-theme/select2-bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/select2-bootstrap4-theme/select2-bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-bs4/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-bs4/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-buttons/css/buttons.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-searchbuilder/css/searchBuilder.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-searchpanes/css/searchPanes.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-select/css/select.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/fontawesome-free/css/all.min.css">
-<meta name="csrf-token" content="{{ csrf_token() }}">
-@endsection
-
-@section('ext-menu')
-@if(auth()->user()->isSupplier())
-<li class="nav-item {{ request()->is('spareparts') ? 'active' : '' }}">
-    <a href="/spareparts" class="nav-link ">
-        <span class="nav-link-icon d-md-none d-lg-inline-block">
-        </span>
-        <span class="nav-link-title">Data Produk</span>
-    </a>
-</li>
-@endif
-@endsection
-
 @section('content')
- <div class="container py-4">
-     {{-- HEADER --}}
-    <div class="d-flex align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">
-                <i class="bi bi-inbox me-1"></i> Order Masuk (Yajra DataTables)
-            </h4>
-            <small class="text-muted">Urut berdasarkan prioritas pengiriman (Fuzzy Sugeno)</small>
+    <div class="container py-4">
+
+        @if (session('success'))
+            <div class="alert alert-success">{{ session('success') }}</div>
+        @endif
+
+        @if (session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
+        @endif
+
+        {{-- HEADER --}}
+        <div class="d-flex align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold mb-1">
+                    <i class="bi bi-inbox me-1"></i> Order Masuk
+                </h4>
+                <small class="text-muted">Urut prioritas fuzzy: Mendesak dulu, lalu skor tertinggi</small>
+            </div>
         </div>
-    </div>
 
-    {{-- ADVANCED FILTER CARD --}}
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3">
-            <h6 class="mb-0 fw-bold"><i class="bi bi-filter"></i> Filter Data Lanjutan</h6>
-        </div>
-        <div class="card-body">
-            <div class="row g-3">
-                {{-- Tanggal Mulai --}}
-                <div class="col-md-3">
-                    <label for="start_date" class="form-label small fw-semibold">Tanggal Mulai:</label>
-                    <input type="date" id="start_date" class="form-control form-control-sm">
-                </div>
+        {{-- FILTER --}}
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-filter"></i> Filter Data</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="start_date" class="form-label small fw-semibold">Tanggal Mulai:</label>
+                        <input type="date" id="start_date" class="form-control form-control-sm">
+                    </div>
 
-                {{-- Tanggal Akhir --}}
-                <div class="col-md-3">
-                    <label for="end_date" class="form-label small fw-semibold">Tanggal Akhir:</label>
-                    <input type="date" id="end_date" class="form-control form-control-sm">
-                </div>
+                    <div class="col-md-3">
+                        <label for="end_date" class="form-label small fw-semibold">Tanggal Akhir:</label>
+                        <input type="date" id="end_date" class="form-control form-control-sm">
+                    </div>
 
-                {{-- Filter Keputusan Pengiriman --}}
-                <div class="col-md-3">
-                    <label for="delivery_decision" class="form-label small fw-semibold">Keputusan Pengiriman:</label>
-                    <select id="delivery_decision" class="form-select form-select-sm">
-                        <option value="">-- Semua Keputusan --</option>
-                        <option value="Cepat">Cepat</option>
-                        <option value="Normal">Normal</option>
-                        <option value="Lambat">Lambat</option>
-                    </select>
-                </div>
+                    <div class="col-md-2">
+                        <label for="priority_label" class="form-label small fw-semibold">Prioritas:</label>
+                        <select id="priority_label" class="form-select form-select-sm">
+                            <option value="">-- Semua --</option>
+                            <option value="Mendesak">Mendesak</option>
+                            <option value="Tinggi">Tinggi</option>
+                            <option value="Sedang">Sedang</option>
+                            <option value="Rendah">Rendah</option>
+                        </select>
+                    </div>
 
-                {{-- Filter Status Order --}}
-                <div class="col-md-3">
-                    <label for="status" class="form-label small fw-semibold">Status Order:</label>
-                    <select id="status" class="form-select form-select-sm">
-                        <option value="">-- Semua Status --</option>
-                        <option value="draft">Draft</option>
-                        <option value="submitted">Submitted</option>
-                        <option value="processed">Processed</option>
-                        <option value="completed">Completed</option>
-                    </select>
-                </div>
+                    <div class="col-md-2">
+                        <label for="status" class="form-label small fw-semibold">Status Order:</label>
+                        <select id="status" class="form-select form-select-sm">
+                            <option value="">-- Semua --</option>
+                            <option value="submitted">Menunggu</option>
+                            <option value="processed">Diproses</option>
+                            <option value="shipped">Dikirim</option>
+                            <option value="completed">Selesai</option>
+                        </select>
+                    </div>
 
-                {{-- Filter Toko --}}
-                <div class="col-md-4">
-                    <label for="store_id" class="form-label small fw-semibold">Toko:</label>
-                    <select id="store_id" class="form-select form-select-sm">
-                        <option value="">-- Semua Toko --</option>
-                        @foreach($stores as $store)
-                            <option value="{{ $store->id }}">{{ $store->store_name }} ({{ $store->city }})</option>
-                        @endforeach
-                    </select>
-                </div>
+                    <div class="col-md-2">
+                        <label for="store_id" class="form-label small fw-semibold">Toko:</label>
+                        <select id="store_id" class="form-select form-select-sm">
+                            <option value="">-- Semua Toko --</option>
+                            @foreach ($stores as $store)
+                                <option value="{{ $store->id }}">{{ $store->store_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
 
-                {{-- Action Buttons --}}
-                <div class="col-md-8 d-flex align-items-end justify-content-end gap-2">
-                    <button type="button" id="btn-reset" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-arrow-counterclockwise"></i> Reset Filter
-                    </button>
-                    <button type="button" id="btn-filter" class="btn btn-primary btn-sm px-4">
-                        <i class="bi bi-search"></i> Terapkan Filter
-                    </button>
+                    <div class="col-md-12 d-flex justify-content-end gap-2">
+                        <button type="button" id="btn-reset" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset Filter
+                        </button>
+                        <button type="button" id="btn-filter" class="btn btn-primary btn-sm px-4">
+                            <i class="bi bi-search"></i> Terapkan Filter
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    {{-- TABLE --}}
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
-            <div class="d-flex my-4 flex-row-reverse align-items-center">
-                <div><span>&nbsp;</span></div>
-                <div>
+        {{-- TABLE --}}
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex my-3 flex-row-reverse align-items-center gap-2">
+                    <a href="{{ route('supplier.delivery-plan.index') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-truck"></i> Rencana Pengiriman
+                    </a>
                     <button id="process-all-btn" class="btn btn-success btn-sm">
-                        <i class="bi bi-play-fill"></i> Proses Semua Fuzzy
+                        <i class="bi bi-arrow-repeat"></i> Hitung Prioritas Semua
                     </button>
                 </div>
+
+                <table id="shipments-table" class="table table-hover align-middle mb-0" style="width:100%">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Kode Order</th>
+                            <th>Toko</th>
+                            <th>Kota</th>
+                            <th class="text-center">Zona</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-center">Prioritas</th>
+                            <th class="text-center">Skor</th>
+                            <th class="text-center">Tunggu (jam)</th>
+                            <th class="text-center">Ongkir</th>
+                            <th class="text-center" width="170">Aksi</th>
+                        </tr>
+                    </thead>
+                </table>
             </div>
-            <table id="shipments-table" class="table table-hover align-middle mb-0" style="width:100%">
-                <thead class="bg-light">
-                    <tr>
-                        <th>Kode Order</th>
-                        <th>Toko</th>
-                        <th>Kota</th>
-                        <th class="text-center">Status Order</th>
-                        <th class="text-center">Keputusan</th>
-                        <th class="text-center">Fuzzy</th>
-                        <th class="text-center">Ongkir</th>
-                        <th class="text-center" width="120">Aksi</th>
-                    </tr>
-                </thead>
-            </table>
         </div>
     </div>
- </div>
 @endsection
+
 @section('scripts')
 <script src="/assets/dist/libs/jquery/jquery.min.js"></script>
 <script src="/assets/dist/libs/datatables/jquery.dataTables.min.js"></script>
@@ -145,18 +127,9 @@
 <script src="/assets/dist/libs/jszip/jszip.min.js"></script>
 <script src="/assets/dist/libs/pdfmake/pdfmake.min.js"></script>
 <script src="/assets/dist/libs/pdfmake/vfs_fonts.js"></script>
-<script src="/assets/dist/libs/datatables-searchbuilder/js/dataTables.searchBuilder.min.js"></script>
-<script src="/assets/dist/libs/datatables-searchbuilder/js/searchBuilder.bootstrap4.min.js"></script>
-<script src="/assets/dist/libs/datatables-searchpanes/js/dataTables.searchPanes.min.js"></script>
-<script src="/assets/dist/libs/datatables-searchpanes/js/searchPanes.bootstrap4.min.js"></script>
-<script src="/assets/dist/libs/datatables-select/js/dataTables.select.min.js"></script>
-<script src="/assets/dist/libs/datatables-select/js/select.bootstrap4.min.js"></script>
 
 <script>
 $(document).ready(function(){
-    // Client-side session state tracking map
-    const clientOrderStates = JSON.parse(sessionStorage.getItem('client_shipment_states')) || {};
-
     $.ajaxSetup({
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -172,15 +145,14 @@ $(document).ready(function(){
         buttons: [
             {
                 extend: 'pdfHtml5',
-                text: '<i class="bi bi-file-earmark-pdf"></i> Export PDF Resmi',
+                text: '<i class="bi bi-file-earmark-pdf"></i> Cetak Laporan Prioritas',
                 className: 'btn btn-danger btn-sm',
                 orientation: 'landscape',
                 pageSize: 'A4',
                 exportOptions: {
-                    columns: [0, 1, 2, 3, 4, 5, 6]
+                    columns: [0, 1, 2, 3, 4, 5, 6, 7]
                 },
                 customize: function (doc) {
-                    // Pastikan vfs terikat dengan aman untuk menghindari error M_ID
                     if (typeof pdfMake !== 'undefined' && typeof pdfMake.vfs === 'undefined' && typeof pdfFonts !== 'undefined') {
                         pdfMake.vfs = pdfFonts.pdfMake.vfs;
                     }
@@ -190,7 +162,6 @@ $(document).ready(function(){
                     doc.styles.tableHeader.fillColor = '#343a40';
                     doc.styles.tableHeader.alignment = 'center';
 
-                    // Header Laporan Resmi
                     doc.content.splice(0, 0, {
                         text: 'LAPORAN RESMI PRIORITAS PENGIRIMAN ORDER (FUZZY SUGENO)',
                         fontSize: 14,
@@ -198,19 +169,17 @@ $(document).ready(function(){
                         alignment: 'center',
                         margin: [0, 0, 0, 5]
                     }, {
-                        text: 'Dicetak pada: ' + new Date().toLocaleString('id-ID'),
+                        text: 'PT Jateng Top - Dicetak pada: ' + new Date().toLocaleString('id-ID'),
                         fontSize: 8,
                         italics: true,
                         alignment: 'center',
                         margin: [0, 0, 0, 15]
                     });
 
-                    // Validasi pengaman agar properti widths tidak undefined
                     if (doc.content[2] && doc.content[2].table) {
-                        doc.content[2].table.widths = ['15%', '20%', '15%', '10%', '12%', '13%', '15%'];
+                        doc.content[2].table.widths = ['12%', '18%', '10%', '6%', '9%', '9%', '7%', '8%', '10%'];
                     }
 
-                    // Footer halaman laporan
                     doc['footer'] = function(currentPage, pageCount) {
                         return {
                             text: 'Halaman ' + currentPage.toString() + ' dari ' + pageCount.toString(),
@@ -227,98 +196,83 @@ $(document).ready(function(){
             data: function (d) {
                 d.start_date = $('#start_date').val();
                 d.end_date = $('#end_date').val();
-                d.delivery_decision = $('#delivery_decision').val();
+                d.priority_label = $('#priority_label').val();
                 d.status = $('#status').val();
                 d.store_id = $('#store_id').val();
             }
         },
+        order: [],
         columns: [
             { data: 'order_code', name: 'order_code', className: 'fw-semibold text-primary' },
-            { data: 'store_name', name: 'store.store_name' },
-            { data: 'city', name: 'store.city' },
+            { data: 'store_name', name: 'store.store_name', orderable: false },
+            { data: 'city', name: 'store.city', orderable: false },
+            { data: 'zone', name: 'zone', className: 'text-center', orderable: false, searchable: false },
             { data: 'status_badge', name: 'status', className: 'text-center', orderable: false, searchable: false },
-            { data: 'decision_badge', name: 'shipment.delivery_decision', className: 'text-center', orderable: false, searchable: false },
-            { data: 'fuzzy_score', name: 'shipment.fuzzy_score', className: 'text-center' },
-            { data: 'shipping_cost', name: 'shipment.shipping_cost', className: 'text-center', orderable: false, searchable: false },
+            { data: 'priority_badge', name: 'priority_label', className: 'text-center', orderable: false, searchable: false },
+            { data: 'fuzzy_score', name: 'fuzzy_score', className: 'text-center', orderable: false },
+            { data: 'waiting', name: 'waiting', className: 'text-center', orderable: false, searchable: false },
+            { data: 'shipping_cost', name: 'shipping_cost', className: 'text-center', orderable: false, searchable: false },
             { data: 'action', name: 'action', className: 'text-center', orderable: false, searchable: false }
-        ],
-        rowCallback: function(row, data) {
-            let state = clientOrderStates[data.id];
-            if (state === 'processing') {
-                $(row).find('.status-text, .badge').first().text('processing').removeClass('bg-secondary bg-success').addClass('bg-warning text-dark');
-            } else if (state === 'completed' || (data.shipment && data.shipment.fuzzy_score !== null)) {
-                $(row).find('.process-btn').replaceWith('<span class="text-muted small">Selesai</span>');
-            }
-        }
+        ]
     });
 
-    // Trigger Filter Saat Tombol Ditekan
     $('#btn-filter').click(function() {
         table.draw();
     });
 
-    // Reset Semua Filter
     $('#btn-reset').click(function() {
         $('#start_date').val('');
         $('#end_date').val('');
-        $('#delivery_decision').val('');
+        $('#priority_label').val('');
         $('#status').val('');
         $('#store_id').val('');
         table.draw();
     });
 
-    function updateClientState(orderId, status) {
-        clientOrderStates[orderId] = status;
-        sessionStorage.setItem('client_shipment_states', JSON.stringify(clientOrderStates));
-    }
-
-    // Single Row AJAX Post Button Click
+    // Hitung prioritas satu order (server-side).
     $('#shipments-table').on('click', '.process-btn', function() {
         let btn = $(this);
+        let orderId = btn.data('id');
         let row = btn.closest('tr');
-        let orderId = btn.attr('id') || btn.data('id');
 
-        updateClientState(orderId, 'processing');
         btn.prop('disabled', true).text('Menghitung...');
+        row.find('.status-text').text('Menghitung');
 
         $.ajax({
-            url: `/shipments/${orderId}/fuzzy`,
+            url: `/supplier/orders/${orderId}/process`,
             type: 'POST',
-            success: function(response) {
-                if(response.success) {
-                    updateClientState(orderId, 'completed');
-                    btn.replaceWith('<span class="text-muted small">Selesai</span>');
-                    table.ajax.reload(null, false);
-                }
+            dataType: 'json',
+            success: function() {
+                table.ajax.reload(null, false);
             },
-            error: function(xhr) {
-                updateClientState(orderId, 'failed');
-                btn.prop('disabled', false).text('Proses Fuzzy');
-                alert('Gagal memproses order ID: ' + orderId);
+            error: function() {
+                btn.prop('disabled', false).text('Hitung Prioritas');
+                alert('Gagal menghitung prioritas order ini.');
             }
         });
     });
 
-    // Process All Rows Asynchronously
-    $('#process-all-btn').click(async function() {
-        let processButtons = $('.process-btn');
-        if(processButtons.length === 0) {
-            alert('Tidak ada baris yang perlu diproses pada filter ini.');
-            return;
-        }
+    // Hitung prioritas semua order (satu endpoint, satu transaksi).
+    $('#process-all-btn').click(function() {
+        let btn = $(this);
 
-        $(this).prop('disabled', true).text('Memproses Semua...');
+        btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> Menghitung...');
 
-        for (let i = 0; i < processButtons.length; i++) {
-            await new Promise((resolve) => {
-                setTimeout(() => {
-                    processButtons.eq(i).trigger('click');
-                    setTimeout(resolve, 300);
-                }, 150);
-            });
-        }
-
-        $(this).prop('disabled', false).text('Proses Semua Asinkron');
+        $.ajax({
+            url: "{{ route('supplier.orders.processAll') }}",
+            type: 'POST',
+            dataType: 'json',
+            success: function(response) {
+                alert(response.message);
+                table.ajax.reload(null, false);
+            },
+            error: function(xhr) {
+                alert('Gagal menghitung prioritas: ' + (xhr.responseJSON?.message ?? 'kesalahan server'));
+            },
+            complete: function() {
+                btn.prop('disabled', false).html('<i class="bi bi-arrow-repeat"></i> Hitung Prioritas Semua');
+            }
+        });
     });
 });
 </script>

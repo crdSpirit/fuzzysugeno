@@ -1,40 +1,12 @@
 @extends('layouts.app')
 
-@section('ext-css')
-<link rel="stylesheet" href="/assets/dist/libs/select2/css/select2.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/select2-bootstrap4-theme/select2-bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/select2-bootstrap4-theme/select2-bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-bs4/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-bs4/css/dataTables.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-buttons/css/buttons.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-searchbuilder/css/searchBuilder.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-searchpanes/css/searchPanes.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/datatables-select/css/select.bootstrap4.min.css">
-<link rel="stylesheet" href="/assets/dist/libs/fontawesome-free/css/all.min.css">
-<meta name="csrf-token" content="{{ csrf_token() }}">
-@endsection
-
-@section('ext-menu')
-@if(auth()->user()->isSupplier())
-<li class="nav-item {{ request()->is('spareparts') ? 'active' : '' }}">
-    <a href="/spareparts" class="nav-link ">
-        <span class="nav-link-icon d-md-none d-lg-inline-block">
-        </span>
-        <span class="nav-link-title">Data Produk</span>
-    </a>
-</li>
-@endif
-@endsection
-
 @section('content')
 <div class="container py-4">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-
     {{-- HEADER --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h4 class="fw-bold mb-1"><i class="bi bi-tools me-1"></i> Manajemen Spareparts</h4>
-            <small class="text-muted">Kelola data sparepart ban dan bobot fuzzy</small>
+            <h4 class="fw-bold mb-1"><i class="bi bi-tools me-1"></i> Manajemen Sparepart</h4>
+            <small class="text-muted">Ukuran ban dipakai untuk menghitung volume dan beban volumetrik</small>
         </div>
         <div>
             <button id="btn-add" class="btn btn-primary btn-sm">
@@ -55,7 +27,8 @@
                         <th>Ukuran</th>
                         <th>Tipe</th>
                         <th class="text-center">Berat (Kg)</th>
-                        <th class="text-center">Fuzzy Value</th>
+                        <th class="text-center">Diameter Luar</th>
+                        <th class="text-center">Volume</th>
                         <th class="text-center">Stok</th>
                         <th class="text-end">Harga</th>
                         <th class="text-center" width="100">Aksi</th>
@@ -88,8 +61,10 @@
                             <input type="text" class="form-control form-control-sm" name="brand" id="brand">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold">Ukuran (Size):</label>
-                            <input type="text" class="form-control form-control-sm" name="size" id="size">
+                            <label class="form-label small fw-semibold">Ukuran (contoh 80/90-14):</label>
+                            <input type="text" class="form-control form-control-sm" name="size" id="size"
+                                placeholder="80/90-14" required>
+                            <small class="text-muted">lebar/rasio-rim</small>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Tipe Ban:</label>
@@ -101,14 +76,6 @@
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Berat (Kg):</label>
                             <input type="number" step="0.01" class="form-control form-control-sm" name="weight" id="weight" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-semibold">Fuzzy Weight Value:</label>
-                            <select class="form-select form-select-sm" name="fuzzy_weight_value" id="fuzzy_weight_value" required>
-                                <option value="1">1 = Ringan</option>
-                                <option value="2">2 = Sedang</option>
-                                <option value="3">3 = Berat</option>
-                            </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Stok:</label>
@@ -136,18 +103,6 @@
 <script src="/assets/dist/libs/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script src="/assets/dist/libs/datatables-responsive/js/dataTables.responsive.min.js"></script>
 <script src="/assets/dist/libs/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script src="/assets/dist/libs/datatables-buttons/js/dataTables.buttons.min.js"></script>
-<script src="/assets/dist/libs/datatables-buttons/js/buttons.bootstrap4.min.js"></script>
-<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
-<script src="/assets/dist/libs/jszip/jszip.min.js"></script>
-<script src="/assets/dist/libs/pdfmake/pdfmake.min.js"></script>
-<script src="/assets/dist/libs/pdfmake/vfs_fonts.js"></script>
-<script src="/assets/dist/libs/datatables-searchbuilder/js/dataTables.searchBuilder.min.js"></script>
-<script src="/assets/dist/libs/datatables-searchbuilder/js/searchBuilder.bootstrap4.min.js"></script>
-<script src="/assets/dist/libs/datatables-searchpanes/js/dataTables.searchPanes.min.js"></script>
-<script src="/assets/dist/libs/datatables-searchpanes/js/searchPanes.bootstrap4.min.js"></script>
-<script src="/assets/dist/libs/datatables-select/js/dataTables.select.min.js"></script>
-<script src="/assets/dist/libs/datatables-select/js/select.bootstrap4.min.js"></script>
 
 <script>
 $(document).ready(function() {
@@ -168,22 +123,21 @@ $(document).ready(function() {
             { data: 'size', name: 'size' },
             { data: 'type', name: 'type' },
             { data: 'formatted_weight', name: 'weight', className: 'text-center' },
-            { data: 'fuzzy_badge', name: 'fuzzy_weight_value', className: 'text-center', orderable: false, searchable: false },
+            { data: 'formatted_diameter', name: 'outer_diameter_mm', className: 'text-center', orderable: false, searchable: false },
+            { data: 'formatted_volume', name: 'volume_m3', className: 'text-center', orderable: false, searchable: false },
             { data: 'stock', name: 'stock', className: 'text-center' },
             { data: 'formatted_price', name: 'price', className: 'text-end' },
             { data: 'action', name: 'action', className: 'text-center', orderable: false, searchable: false }
         ]
     });
 
-    // Buka Modal Tambah
     $('#btn-add').click(function() {
-        $('#sparepartForm').trigger("reset");
+        $('#sparepartForm').trigger('reset');
         $('#sparepart_id').val('');
         $('#modalTitle').text('Tambah Sparepart');
         $('#sparepartModal').modal('show');
     });
 
-    // Simpan Data (Tambah / Update)
     $('#sparepartForm').submit(function(e) {
         e.preventDefault();
         let id = $('#sparepart_id').val();
@@ -202,7 +156,11 @@ $(document).ready(function() {
                 alert(response.message);
             },
             error: function(xhr) {
-                alert('Terjadi kesalahan saat menyimpan data.');
+                let message = 'Terjadi kesalahan saat menyimpan data.';
+                if (xhr.responseJSON?.errors) {
+                    message = Object.values(xhr.responseJSON.errors).flat().join('\n');
+                }
+                alert(message);
             },
             complete: function() {
                 $('#saveBtn').prop('disabled', false).text('Simpan');
@@ -210,7 +168,6 @@ $(document).ready(function() {
         });
     });
 
-    // Buka Modal Edit
     $('#spareparts-table').on('click', '.edit-btn', function() {
         let id = $(this).data('id');
         $.get(`/spareparts/${id}`, function(data) {
@@ -220,7 +177,6 @@ $(document).ready(function() {
             $('#size').val(data.size);
             $('#type').val(data.type);
             $('#weight').val(data.weight);
-            $('#fuzzy_weight_value').val(data.fuzzy_weight_value);
             $('#stock').val(data.stock);
             $('#price').val(data.price);
 
@@ -229,7 +185,6 @@ $(document).ready(function() {
         });
     });
 
-    // Hapus Data
     $('#spareparts-table').on('click', '.delete-btn', function() {
         let id = $(this).data('id');
         if (confirm('Apakah Anda yakin ingin menghapus sparepart ini?')) {
@@ -241,7 +196,7 @@ $(document).ready(function() {
                     alert(response.message);
                 },
                 error: function(xhr) {
-                    alert('Gagal menghapus data.');
+                    alert(xhr.responseJSON?.message ?? 'Gagal menghapus data.');
                 }
             });
         }

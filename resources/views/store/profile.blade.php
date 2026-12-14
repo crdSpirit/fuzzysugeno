@@ -15,6 +15,34 @@
             </div>
         @endif
 
+        @if (session('error'))
+            <div class="alert alert-danger">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if ($store->zone)
+            <div class="alert alert-info">
+                Zona pengiriman saat ini:
+                <strong>{{ $store->zone->code }} {{ $store->zone->name }}</strong>.
+                Zona dihitung ulang otomatis saat lokasi peta diubah.
+            </div>
+        @elseif ($store->latitude === null || $store->longitude === null)
+            <div class="alert alert-warning">
+                Lokasi toko belum diatur. Klik titik pada peta untuk mengisi latitude dan longitude.
+            </div>
+        @endif
+
         {{-- FORM --}}
         <form method="POST" action="{{ route('store.profile.update') }}" class="card">
             @csrf
@@ -103,8 +131,8 @@
             const lngInput = document.getElementById('longitude');
             const addressInput = document.getElementById('address');
 
-            const defaultLat = latInput.value || -6.200000; // Jakarta
-            const defaultLng = lngInput.value || 106.816666;
+            const defaultLat = latInput.value || -7.008493; // supplier Semarang
+            const defaultLng = lngInput.value || 110.468946;
 
             const map = L.map('map').setView([defaultLat, defaultLng], 13);
 
