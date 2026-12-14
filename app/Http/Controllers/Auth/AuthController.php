@@ -13,42 +13,28 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    /**
-     * =========================
-     * FORM REGISTER
-     * =========================
-     */
     public function showRegisterForm()
     {
         return view('auth.register');
     }
 
     /**
-     * =========================
-     * PROSES REGISTER
-     * (TOKO + USER ADMIN)
-     * =========================
+     * Registrasi toko customer + user admin toko, langsung login.
      */
     public function register(Request $request)
     {
         $request->validate([
-            // toko
             'store_name' => 'required|string|max:100',
             'city' => 'nullable|string|max:50',
 
-            // user
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
         ]);
 
         DB::transaction(function () use ($request) {
-
-            // =========================
-            // CREATE STORE
-            // =========================
             $store = Store::create([
-                'store_code' => 'CUST-' . strtoupper(Str::random(6)),
+                'store_code' => 'CUST-'.strtoupper(Str::random(6)),
                 'store_name' => $request->store_name,
                 'type' => 'customer',
                 'city' => $request->city,
@@ -62,31 +48,24 @@ class AuthController extends Controller
                 'role' => 'customer_admin',
             ]);
 
-            // =========================
-            // AUTO LOGIN
-            // =========================
             Auth::login($user);
         });
+
+        // Toko baru belum punya koordinat: arahkan ke halaman profil toko.
+        if (auth()->user()->store->latitude === null || auth()->user()->store->longitude === null) {
+            return redirect()->route('store.profile.edit')
+                ->with('success', 'Registrasi berhasil. Lengkapi lokasi toko pada peta agar ongkir dapat dihitung.');
+        }
 
         return redirect()->route('dashboard')
             ->with('success', 'Registrasi berhasil. Selamat datang!');
     }
 
-    /**
-     * =========================
-     * FORM LOGIN
-     * =========================
-     */
     public function showLoginForm()
     {
         return view('auth.login');
     }
 
-    /**
-     * =========================
-     * PROSES LOGIN
-     * =========================
-     */
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -96,6 +75,7 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
+
             return redirect()->route('dashboard');
         }
 
@@ -104,11 +84,6 @@ class AuthController extends Controller
         ]);
     }
 
-    /**
-     * =========================
-     * LOGOUT
-     * =========================
-     */
     public function logout(Request $request)
     {
         Auth::logout();

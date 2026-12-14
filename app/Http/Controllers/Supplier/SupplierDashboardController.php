@@ -9,72 +9,45 @@ use App\Models\Store;
 class SupplierDashboardController extends Controller
 {
     /**
-     * ============================
-     * DASHBOARD SUPPLIER
-     * ============================
+     * Dashboard untuk customer dan supplier.
      */
     public function dashboard()
     {
         $totalOrder = Order::count();
-
         $pendingOrder = Order::where('status', 'submitted')->count();
-
         $processedOrder = Order::where('status', 'processed')->count();
+        $shippedOrder = Order::where('status', 'shipped')->count();
+        $completedOrder = Order::where('status', 'completed')->count();
+        $urgentOrder = Order::whereIn('status', ['submitted', 'processed'])
+            ->whereHas('shipment', fn ($query) => $query->where('priority_label', 'Mendesak'))
+            ->count();
 
         return view('supplier.dashboard', compact(
             'totalOrder',
             'pendingOrder',
-            'processedOrder'
+            'processedOrder',
+            'shippedOrder',
+            'completedOrder',
+            'urgentOrder'
         ));
     }
 
-    public function index()
-    {
-        return view('supplier.index');
-    }
-
     /**
-     * ============================
-     * LIST ORDER (SORT BY FUZZY)
-     * ============================
+     * Daftar order masuk (DataTables).
      */
     public function orders()
     {
-        // $orders = Order::with(['store', 'shipment'])
-        //     ->orderByRaw("
-        //         CASE (
-        //             SELECT delivery_decision
-        //             FROM shipments
-        //             WHERE shipments.order_id = orders.id
-        //         )
-        //             WHEN 'Cepat' THEN 1
-        //             WHEN 'Normal' THEN 2
-        //             WHEN 'Lambat' THEN 3
-        //             ELSE 4
-        //         END
-        //     ")
-        //     ->orderByRaw("
-        //         (
-        //             SELECT fuzzy_score
-        //             FROM shipments
-        //             WHERE shipments.order_id = orders.id
-        //         ) DESC
-        //     ")
-        //     ->orderBy('orders.created_at', 'ASC')
-        //     ->get();
-        $stores = Store::all();
-        return view('supplier.orders_datatable',compact('stores'));
+        $stores = Store::where('type', 'customer')->orderBy('store_name')->get();
+
+        return view('supplier.orders_datatable', compact('stores'));
     }
 
     /**
-     * ============================
-     * DETAIL ORDER SUPPLIER
-     * ============================
+     * Detail order + perhitungan fuzzy.
      */
-    public function show($id)
+    public function show(Order $order)
     {
-        $order = Order::with(['store', 'items.sparepart', 'shipment'])
-            ->findOrFail($id);
+        $order->load(['store.zone', 'items.sparepart', 'shipment.trip.zone']);
 
         return view('supplier.order_detail', compact('order'));
     }
