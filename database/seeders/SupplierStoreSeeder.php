@@ -9,12 +9,9 @@ class SupplierStoreSeeder extends Seeder
 {
     public function run(): void
     {
-        // Cegah duplikasi supplier
-        $supplier = Store::where('type', 'supplier')->first();
-
-        if (!$supplier) {
-            Store::create([
-                'store_code' => 'SUP-001',
+        Store::updateOrCreate(
+            ['store_code' => 'SUP-001'],
+            [
                 'store_name' => 'PT Jateng Top',
                 'type' => 'supplier',
                 'owner_name' => 'Direktur Utama',
@@ -24,7 +21,7 @@ class SupplierStoreSeeder extends Seeder
                 'city' => 'Semarang',
                 'latitude' => -7.008493,
                 'longitude' => 110.468946,
-            ]);
-        }
+            ]
+        );
     }
 }

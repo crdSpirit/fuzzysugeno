@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Store;
+use App\Services\ZoneResolver;
 use Illuminate\Database\Seeder;
 
 class StoreSeeder extends Seeder
@@ -10,42 +11,6 @@ class StoreSeeder extends Seeder
     public function run(): void
     {
         $stores = [
-            [
-                'store_code' => 'TOKO-001',
-                'store_name' => 'Bengkel Maju Jaya',
-                'type' => 'customer',
-                'owner_name' => 'Ahmad Fauzi',
-                'phone' => '081234567890',
-                'email' => 'majubengkel@gmail.com',
-                'address' => 'Jl. Raya Kebon Jeruk No. 12',
-                'city' => 'Jakarta',
-                'latitude' => -6.200000,
-                'longitude' => 106.816666,
-            ],
-            [
-                'store_code' => 'TOKO-002',
-                'store_name' => 'Toko Ban Sentosa',
-                'type' => 'customer',
-                'owner_name' => 'Budi Santoso',
-                'phone' => '082233445566',
-                'email' => 'sentosaban@gmail.com',
-                'address' => 'Jl. Diponegoro No. 45',
-                'city' => 'Bandung',
-                'latitude' => -6.914744,
-                'longitude' => 107.609810,
-            ],
-            [
-                'store_code' => 'TOKO-003',
-                'store_name' => 'Dealer Motor Abadi',
-                'type' => 'customer',
-                'owner_name' => 'Rina Wijaya',
-                'phone' => '081377889900',
-                'email' => 'abadi.motor@gmail.com',
-                'address' => 'Jl. Ahmad Yani No. 88',
-                'city' => 'Surabaya',
-                'latitude' => -7.250445,
-                'longitude' => 112.768845,
-            ],
             [
                 'store_code' => 'TOKO-004',
                 'store_name' => 'PT Ban Jaya Abadi',
@@ -58,14 +23,39 @@ class StoreSeeder extends Seeder
                 'latitude' => -6.996758,
                 'longitude' => 110.446458,
             ],
-
+            /*
+             * Kasus uji validasi: toko ini sengaja berada di luar batas layanan
+             * 100 km (Jakarta, sekitar 400 km dari supplier Semarang). Ongkir
+             * untuk toko ini harus ditolak.
+             */
+            [
+                'store_code' => 'TOKO-900',
+                'store_name' => 'Toko Validasi Luar Jangkauan',
+                'type' => 'customer',
+                'owner_name' => 'Uji Jarak',
+                'phone' => '081200000900',
+                'email' => 'luar.jangkauan@example.com',
+                'address' => 'Jl. Contoh No. 1, Jakarta',
+                'city' => 'Jakarta',
+                'latitude' => -6.200000,
+                'longitude' => 106.816666,
+            ],
         ];
 
         foreach ($stores as $store) {
-            Store::updateOrCreate(
-                ['store_code' => $store['store_code']],
-                $store
-            );
+            Store::updateOrCreate(['store_code' => $store['store_code']], $store);
         }
+
+        // Zona untuk toko dalam jangkauan.
+        $resolver = app(ZoneResolver::class);
+
+        Store::where('type', 'customer')->whereNotNull('latitude')->get()
+            ->each(function (Store $store) use ($resolver) {
+                $zone = $resolver->forStore($store);
+
+                if ($zone !== null) {
+                    Store::whereKey($store->id)->update(['zone_id' => $zone->id]);
+                }
+            });
     }
 }
